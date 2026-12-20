@@ -1,14 +1,15 @@
 # Cyberpunks_UzBite
 
-Монорепозиторий **UzBite**. В одном репозитории будут три проекта:
+Монорепозиторий **UzBite**. В одном репозитории лежат проекты UzBite:
 
 | Проект | Папка | Статус |
 | --- | --- | --- |
-| UzBite POS — касса ресторана | `restaurant-pos/` | текущий проект |
+| UzBite POS — касса ресторана | `restaurant-pos/` | в репозитории |
+| Аккаунт пользователя (покупатель: web + mobile + API) | `user-account/` | в репозитории |
 | Аккаунт ресторана | `restaurant-app/` | запланирован |
 | Аккаунт курьера | `courier-app/` | запланирован |
 
-> Этот README — стандартный и временный. Он будет оформлен после добавления всех трёх проектов.
+> Этот README — стандартный и временный. Он будет оформлен после добавления всех проектов.
 
 ## restaurant-pos — UzBite POS
 
@@ -33,16 +34,29 @@ npm run typecheck
 npm test
 ```
 
+## user-account — аккаунт пользователя
+
+Платформа покупателя UzBite: веб (`apps/frontend`), мобильное приложение (`mobile/`, Expo), API (`apps/backend`), общие пакеты (`packages/`) и Prisma.
+
+```bash
+cd user-account
+npm install
+cp .env.example .env   # заполнить свои значения, .env не коммитится
+npm run dev            # API + веб
+npm run build          # сборка всех workspace-проектов
+```
+
 ## Структура репозитория
 
 ```
 Cyberpunks_UzBite/
   restaurant-pos/    # UzBite POS — касса ресторана (src/, server/, prisma/, shared/)
+  user-account/      # аккаунт пользователя (apps/, mobile/, packages/, prisma/)
   restaurant-app/    # запланирован: аккаунт ресторана
   courier-app/       # запланирован: аккаунт курьера
 ```
 
 ## Заметки
 
-- Секреты хранятся только в `.env` (игнорируется Git). Для настройки используйте `restaurant-pos/.env.example`.
+- Секреты хранятся только в `.env` (игнорируется Git). Для настройки используйте `.env.example` в папке нужного проекта.
 - История старого POS Virtual Kassa в этот репозиторий не переносится — здесь только проекты UzBite.
