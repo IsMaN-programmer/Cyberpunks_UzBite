@@ -1,0 +1,533 @@
+{
+  "ready": {
+    "orderId": "1048",
+    "branchId": "branch-a",
+    "version": 0,
+    "stage": "UNASSIGNED",
+    "audience": null,
+    "assignmentId": null,
+    "courier": null,
+    "targetCourierId": null,
+    "searchStartedAt": null,
+    "offerExpiresAt": null,
+    "sentCount": 0,
+    "pendingCount": 0,
+    "allowedActions": [
+      "OFFER_DIRECT",
+      "OFFER_TEAM",
+      "SEARCH_PUBLIC"
+    ],
+    "foodUzs": 100000,
+    "feeUzs": 15000,
+    "totalUzs": 115000,
+    "routeM": 5000,
+    "etaSec": null,
+    "position": null,
+    "paymentMethod": "CASH",
+    "customerPayment": {
+      "status": "PENDING",
+      "amountUzs": 115000,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "restaurantSettlement": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "courierPayout": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "holdStatus": "NONE",
+    "issue": null,
+    "lastReason": null,
+    "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  "pending": {
+    "orderId": "1048",
+    "branchId": "branch-a",
+    "version": 1,
+    "stage": "OFFERING",
+    "audience": "DIRECT",
+    "assignmentId": null,
+    "courier": null,
+    "targetCourierId": "courier-a",
+    "searchStartedAt": null,
+    "offerExpiresAt": "2026-12-20T10:02:00.000Z",
+    "sentCount": 1,
+    "pendingCount": 1,
+    "allowedActions": [
+      "STOP"
+    ],
+    "foodUzs": 100000,
+    "feeUzs": 15000,
+    "totalUzs": 115000,
+    "routeM": 5000,
+    "etaSec": null,
+    "position": null,
+    "paymentMethod": "CASH",
+    "customerPayment": {
+      "status": "PENDING",
+      "amountUzs": 115000,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "restaurantSettlement": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "courierPayout": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "holdStatus": "NONE",
+    "issue": null,
+    "lastReason": null,
+    "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  "accepted": {
+    "orderId": "1048",
+    "branchId": "branch-a",
+    "version": 2,
+    "stage": "TO_RESTAURANT",
+    "audience": "DIRECT",
+    "assignmentId": "trip-a",
+    "courier": {
+      "id": "courier-a",
+      "name": "Aziz",
+      "avatarUrl": null,
+      "transport": "BICYCLE",
+      "status": "BUSY",
+      "eligible": false,
+      "contact": null,
+      "pickupEtaSec": 300
+    },
+    "targetCourierId": "courier-a",
+    "searchStartedAt": null,
+    "offerExpiresAt": null,
+    "sentCount": 1,
+    "pendingCount": 0,
+    "allowedActions": [
+      "RELEASE",
+      "REPORT_ISSUE"
+    ],
+    "foodUzs": 100000,
+    "feeUzs": 15000,
+    "totalUzs": 115000,
+    "routeM": 5000,
+    "etaSec": null,
+    "position": null,
+    "paymentMethod": "CASH",
+    "customerPayment": {
+      "status": "PENDING",
+      "amountUzs": 115000,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "restaurantSettlement": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "courierPayout": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "holdStatus": "HELD",
+    "issue": null,
+    "lastReason": null,
+    "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  "released": {
+    "orderId": "1048",
+    "branchId": "branch-a",
+    "version": 3,
+    "stage": "UNASSIGNED",
+    "audience": null,
+    "assignmentId": null,
+    "courier": null,
+    "targetCourierId": null,
+    "searchStartedAt": null,
+    "offerExpiresAt": null,
+    "sentCount": 0,
+    "pendingCount": 0,
+    "allowedActions": [
+      "OFFER_DIRECT",
+      "OFFER_TEAM",
+      "SEARCH_PUBLIC"
+    ],
+    "foodUzs": 100000,
+    "feeUzs": 15000,
+    "totalUzs": 115000,
+    "routeM": 5000,
+    "etaSec": null,
+    "position": null,
+    "paymentMethod": "CASH",
+    "customerPayment": {
+      "status": "PENDING",
+      "amountUzs": 115000,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "restaurantSettlement": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "courierPayout": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "holdStatus": "RELEASED",
+    "issue": null,
+    "lastReason": "TRANSPORT",
+    "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  "pickup": {
+    "orderId": "1048",
+    "branchId": "branch-a",
+    "version": 3,
+    "stage": "AT_RESTAURANT",
+    "audience": "DIRECT",
+    "assignmentId": "trip-a",
+    "courier": {
+      "id": "courier-a",
+      "name": "Aziz",
+      "avatarUrl": null,
+      "transport": "BICYCLE",
+      "status": "BUSY",
+      "eligible": false,
+      "contact": null,
+      "pickupEtaSec": 300
+    },
+    "targetCourierId": "courier-a",
+    "searchStartedAt": null,
+    "offerExpiresAt": null,
+    "sentCount": 1,
+    "pendingCount": 0,
+    "allowedActions": [
+      "RELEASE",
+      "REPORT_ISSUE",
+      "SHOW_PICKUP_CODE"
+    ],
+    "foodUzs": 100000,
+    "feeUzs": 15000,
+    "totalUzs": 115000,
+    "routeM": 5000,
+    "etaSec": null,
+    "position": null,
+    "paymentMethod": "CASH",
+    "customerPayment": {
+      "status": "PENDING",
+      "amountUzs": 115000,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "restaurantSettlement": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "courierPayout": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "holdStatus": "HELD",
+    "issue": null,
+    "lastReason": null,
+    "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  "transit": {
+    "orderId": "1048",
+    "branchId": "branch-a",
+    "version": 4,
+    "stage": "TO_CUSTOMER",
+    "audience": "DIRECT",
+    "assignmentId": "trip-a",
+    "courier": {
+      "id": "courier-a",
+      "name": "Aziz",
+      "avatarUrl": null,
+      "transport": "BICYCLE",
+      "status": "BUSY",
+      "eligible": false,
+      "contact": null,
+      "pickupEtaSec": 300
+    },
+    "targetCourierId": "courier-a",
+    "searchStartedAt": null,
+    "offerExpiresAt": null,
+    "sentCount": 1,
+    "pendingCount": 0,
+    "allowedActions": [
+      "REPORT_ISSUE"
+    ],
+    "foodUzs": 100000,
+    "feeUzs": 15000,
+    "totalUzs": 115000,
+    "routeM": 5000,
+    "etaSec": null,
+    "position": null,
+    "paymentMethod": "CASH",
+    "customerPayment": {
+      "status": "PENDING",
+      "amountUzs": 115000,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "restaurantSettlement": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "courierPayout": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "holdStatus": "HELD",
+    "issue": null,
+    "lastReason": null,
+    "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  "cash": {
+    "orderId": "1048",
+    "branchId": "branch-a",
+    "version": 5,
+    "stage": "AT_CUSTOMER",
+    "audience": "DIRECT",
+    "assignmentId": "trip-a",
+    "courier": {
+      "id": "courier-a",
+      "name": "Aziz",
+      "avatarUrl": null,
+      "transport": "BICYCLE",
+      "status": "BUSY",
+      "eligible": false,
+      "contact": null,
+      "pickupEtaSec": 300
+    },
+    "targetCourierId": "courier-a",
+    "searchStartedAt": null,
+    "offerExpiresAt": null,
+    "sentCount": 1,
+    "pendingCount": 0,
+    "allowedActions": [
+      "REPORT_ISSUE"
+    ],
+    "foodUzs": 100000,
+    "feeUzs": 15000,
+    "totalUzs": 115000,
+    "routeM": 5000,
+    "etaSec": null,
+    "position": null,
+    "paymentMethod": "CASH",
+    "customerPayment": {
+      "status": "CONFIRMED",
+      "amountUzs": 115000,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "restaurantSettlement": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "courierPayout": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "holdStatus": "HELD",
+    "issue": null,
+    "lastReason": null,
+    "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  "prepaid": {
+    "orderId": "1049",
+    "branchId": "branch-a",
+    "version": 6,
+    "stage": "DELIVERED",
+    "audience": "DIRECT",
+    "assignmentId": "trip-b",
+    "courier": {
+      "id": "courier-a",
+      "name": "Aziz",
+      "avatarUrl": null,
+      "transport": "BICYCLE",
+      "status": "BUSY",
+      "eligible": false,
+      "contact": null,
+      "pickupEtaSec": 300
+    },
+    "targetCourierId": "courier-a",
+    "searchStartedAt": null,
+    "offerExpiresAt": null,
+    "sentCount": 1,
+    "pendingCount": 0,
+    "allowedActions": [],
+    "foodUzs": 100000,
+    "feeUzs": 12000,
+    "totalUzs": 112000,
+    "routeM": 5000,
+    "etaSec": null,
+    "position": null,
+    "paymentMethod": "ONLINE",
+    "customerPayment": {
+      "status": "CONFIRMED",
+      "amountUzs": 112000,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "restaurantSettlement": {
+      "status": "CONFIRMED",
+      "amountUzs": 100000,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "courierPayout": {
+      "status": "PENDING",
+      "amountUzs": 12000,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "holdStatus": "NONE",
+    "issue": null,
+    "lastReason": null,
+    "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  "issue": {
+    "orderId": "1048",
+    "branchId": "branch-a",
+    "version": 5,
+    "stage": "TO_CUSTOMER",
+    "audience": "DIRECT",
+    "assignmentId": "trip-a",
+    "courier": {
+      "id": "courier-a",
+      "name": "Aziz",
+      "avatarUrl": null,
+      "transport": "BICYCLE",
+      "status": "BUSY",
+      "eligible": false,
+      "contact": null,
+      "pickupEtaSec": 300
+    },
+    "targetCourierId": "courier-a",
+    "searchStartedAt": null,
+    "offerExpiresAt": null,
+    "sentCount": 1,
+    "pendingCount": 0,
+    "allowedActions": [
+      "RESOLVE_ISSUE"
+    ],
+    "foodUzs": 100000,
+    "feeUzs": 15000,
+    "totalUzs": 115000,
+    "routeM": 5000,
+    "etaSec": null,
+    "position": null,
+    "paymentMethod": "CASH",
+    "customerPayment": {
+      "status": "PENDING",
+      "amountUzs": 115000,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "restaurantSettlement": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "courierPayout": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "holdStatus": "HELD",
+    "issue": {
+      "id": "case-a",
+      "reason": "DAMAGED",
+      "status": "OPEN",
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "lastReason": null,
+    "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  "completion": {
+    "orderId": "1048",
+    "branchId": "branch-a",
+    "version": 6,
+    "stage": "DELIVERED",
+    "audience": "DIRECT",
+    "assignmentId": "trip-a",
+    "courier": {
+      "id": "courier-a",
+      "name": "Aziz",
+      "avatarUrl": null,
+      "transport": "BICYCLE",
+      "status": "BUSY",
+      "eligible": false,
+      "contact": null,
+      "pickupEtaSec": 300
+    },
+    "targetCourierId": "courier-a",
+    "searchStartedAt": null,
+    "offerExpiresAt": null,
+    "sentCount": 1,
+    "pendingCount": 0,
+    "allowedActions": [],
+    "foodUzs": 100000,
+    "feeUzs": 15000,
+    "totalUzs": 115000,
+    "routeM": 5000,
+    "etaSec": null,
+    "position": null,
+    "paymentMethod": "CASH",
+    "customerPayment": {
+      "status": "CONFIRMED",
+      "amountUzs": 115000,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "restaurantSettlement": {
+      "status": "CONFIRMED",
+      "amountUzs": 100000,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "courierPayout": {
+      "status": "NOT_APPLICABLE",
+      "amountUzs": 0,
+      "reference": null,
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    },
+    "holdStatus": "APPLIED",
+    "issue": null,
+    "lastReason": null,
+    "updatedAt": "2026-12-20T10:00:00.000Z"
+  }
+}

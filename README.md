@@ -7,7 +7,7 @@
 | UzBite POS — касса ресторана | `restaurant-pos/` | в репозитории |
 | Аккаунт пользователя (покупатель: web + mobile + API) | `user-account/` | в репозитории |
 | Аккаунт ресторана | `restaurant-app/` | запланирован |
-| Аккаунт курьера | `courier-app/` | запланирован |
+| Аккаунт курьера | `courier-app/` | в репозитории |
 
 > Этот README — стандартный и временный. Он будет оформлен после добавления всех проектов.
 
@@ -46,6 +46,19 @@ npm run dev            # API + веб
 npm run build          # сборка всех workspace-проектов
 ```
 
+## courier-app — аккаунт курьера
+
+Платформа курьера UzBite: мобильное приложение (`apps/mobile`, Expo), API с диспетчеризацией доставки (`apps/backend`), веб (`apps/frontend`), общие пакеты и Prisma.
+
+```bash
+cd courier-app
+npm install
+cp .env.example .env   # заполнить свои значения, .env не коммитится
+npm run db:generate    # сгенерировать Prisma Client после чистой установки
+npm run dev:courier    # API + веб + мобильное приложение курьера
+npm run build          # сборка всех workspace-проектов
+```
+
 ## Структура репозитория
 
 ```
@@ -53,7 +66,7 @@ Cyberpunks_UzBite/
   restaurant-pos/    # UzBite POS — касса ресторана (src/, server/, prisma/, shared/)
   user-account/      # аккаунт пользователя (apps/, mobile/, packages/, prisma/)
   restaurant-app/    # запланирован: аккаунт ресторана
-  courier-app/       # запланирован: аккаунт курьера
+  courier-app/       # аккаунт курьера (apps/mobile, backend dispatch, scripts/)
 ```
 
 ## Заметки
