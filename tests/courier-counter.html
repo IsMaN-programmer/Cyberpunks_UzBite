@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
+    UB-D1 • Cashier test client
+  </title>
+  <style>
+    body {
+      font: 16px/1.6 system-ui;
+      color: #1d2935;
+      background: #f3f5f7;
+      margin: auto;
+      max-width: 600px;
+      padding: 24px;
+    }
+    section {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      margin: 18px 0;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      border: 1px solid #dce3e9;
+      border-radius: 9px;
+      padding: 10px;
+      margin: 4px 0;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+    button {
+      cursor: pointer;
+      background: #edf0f3;
+      font-weight: 600;
+    }
+    button:hover {
+      background: #ffe6ce;
+    }
+    output,
+    strong {
+      display: block;
+    }
+    output {
+      font-size: 24px;
+      color: #a73b08;
+    }
+    p {
+      margin: 8px 0;
+    }
+  </style>
+  <h2>Cashier test client</h2>
+  <p>Local UB-D1 fixtures · Osh &amp; Olov</p>
+  <section id="login">
+    <form>
+      <input aria-label="Email" type="email" autocomplete="username" value="ub4-owner@example.test" /><input
+        type="password"
+        aria-label="Password"
+        autocomplete="current-password"
+        placeholder="Test password"
+      /><button>Sign in</button>
+    </form>
+  </section>
+  <section id="orders" hidden>
+    <label>Order ID <input id="order" value="ub4-1048" /></label> <button id="load">Refresh</button>
+    <p id="state"></p>
+    <div id="actions"></div>
+    <output></output>
+    <p><button id="invite">Create invitation</button></p>
+  </section>
+  <p id="error" role="alert"></p>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      base = '/branches/ub4-osh/delivery/v1';
+    let token, lastKey;
+    async function request(path, body) {
+      const r = await fetch('http://127.0.0.1:8191/api/restaurant' + path, {
+        method: body ? 'POST' : 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': crypto.randomUUID(),
+          ...(token ? { Authorization: 'Bearer ' + token } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const v = await r.json();
+      if (!r.ok) throw Error(v.error.message);
+      return v.data;
+    }
+    const show = (e) => ($('#error').textContent = e.message);
+    function button(text, action) {
+      const b = document.createElement('button');
+      b.textContent = text;
+      b.onclick = async () => {
+        b.disabled = true;
+        try {
+          await action();
+        } catch (e) {
+          show(e);
+        } finally {
+          b.disabled = false;
+        }
+      };
+      $('#actions').append(b, ' ');
+    }
+    async function refresh() {
+      const path = base + '/orders/' + encodeURIComponent($('#order').value.trim());
+      const d = await request(path),
+        expectedVersion = d.version,
+        assignmentId = d.assignmentId;
+      const key = path + d.version;
+      if (key === lastKey) return;
+      lastKey = key;
+      $('output').textContent = '';
+      $('#error').textContent = '';
+      $('#actions').replaceChildren();
+      $('#state').textContent = [
+        d.stage,
+        d.courier?.name,
+        d.audience,
+        'v' + d.version,
+        d.totalUzs.toLocaleString('en-US') + ' UZS',
+        d.holdStatus,
+        d.issue?.status,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      const act = async (op, data) => {
+        await request(path + '/' + op, { expectedVersion, ...data });
+        await refresh();
+      };
+      for (const a of d.allowedActions) {
+        if (a === 'SHOW_PICKUP_CODE')
+          button('Reveal pickup code', async () => {
+            $('output').textContent = (await request(path + '/pickup-code', { expectedVersion, assignmentId })).code;
+            setTimeout(() => ($('output').textContent = ''), 30000);
+          });
+        if (a === 'STOP') button('Stop search', () => act('stop'));
+        if (a === 'RELEASE') button('Release for delay', () => act('release', { assignmentId, reason: 'DELAY' }));
+        if (a === 'RESOLVE_ISSUE')
+          for (const outcome of ['RESUME', 'AUTHORIZE_RETURN', 'CONFIRM_RETURN', 'MANUAL_HANDOFF', 'REVIEWED_CANCEL'])
+            button(outcome, () => {
+              const note = prompt('Enter the verified evidence for this decision');
+              if (note) return act('issues/' + d.issue.id + '/resolve', { outcome, note });
+            });
+        if (a === 'OFFER_TEAM') button('Offer team', () => act('offers', { audience: 'TEAM' }));
+        if (a === 'SEARCH_PUBLIC') button('Public search', () => act('offers', { audience: 'PUBLIC' }));
+        if (a === 'OFFER_DIRECT')
+          for (const p of (await request(base + '/couriers?orderId=' + encodeURIComponent(d.orderId))).items)
+            if (p.eligible) button('Offer ' + p.name, () => act('offers', { audience: 'DIRECT', courierId: p.id }));
+      }
+    }
+    $('form').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const user = await request('/auth/login', {
+          email: $('[type=email]').value,
+          password: $('[type=password]').value,
+        });
+        token = user.accessToken;
+        $('#login').hidden = true;
+        $('#orders').hidden = false;
+        setInterval(() => refresh().catch(show), 5000);
+        await refresh();
+      } catch (e) {
+        show(e);
+      }
+    };
+    $('#load').onclick = () => {
+      lastKey = null;
+      refresh().catch(show);
+    };
+    $('#invite').onclick = () =>
+      request(base + '/invitations', {})
+        .then((v) => ($('output').textContent = v.code))
+        .catch(show);
+  </script>
+</html>

@@ -1,31 +1,11 @@
-# Зависимости и сборки (все проекты)
 node_modules/
 dist/
-build/
-coverage/
-
-# Секреты и локальное окружение
 .env
 .env.*
 !.env.example
+!.env.*.example
 .local/
-*.db
-*.db-*
-
-# Логи и временные файлы
+coverage/
 *.log
 *.tsbuildinfo
-tmp/
-release/
-*.part
-
-# Expo / Android (мобильные проекты)
-.expo/
-*.apk
-*.keystore
-
-# IDE и ОС
-.idea/
-.vscode/
-.DS_Store
-Thumbs.db
+screenshots/
