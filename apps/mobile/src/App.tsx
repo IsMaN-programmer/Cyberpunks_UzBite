@@ -52,7 +52,7 @@ function home(s: State) {
   const p = s.profile;
   if (s.trip) return 'trip';
   if (p.review === 'SETUP')
-    return !s.evidence ? 'identity' : !p.city ? 'mode' : !p.transport ? 'transport' : 'permissions';
+    return !s.evidence && !s.demoIdentity ? 'identity' : !p.city ? 'mode' : !p.transport ? 'transport' : 'permissions';
   if (p.review !== 'APPROVED') return 'review';
   return s.branch ? 'orders' : 'work';
 }
@@ -98,14 +98,19 @@ function Session() {
   }, []);
   const requested = path.at(-1) ?? 'home';
   let screen = requested === 'home' ? (state ? home(state) : 'login') : requested;
-  if (state?.trip && !['issue', 'release', 'summary', 'support'].includes(screen)) screen = 'trip';
-  if (state && !state.trip && ['issue', 'release', 'summary', 'trip'].includes(screen)) screen = home(state);
+  if (state?.trip && !['issue', 'release', 'summary', 'support', 'messages'].includes(screen)) screen = 'trip';
+  if (state && !state.trip && ['issue', 'release', 'summary', 'trip', 'messages'].includes(screen))
+    screen = home(state);
   if (state && !state.trip && state.profile.review !== 'APPROVED' && !access.includes(screen) && screen !== 'support')
     screen = home(state);
   const go = (s: string) => {
     alert('');
     if (state?.profile.shiftAt && ['city', 'transport', 'invite', 'leave'].includes(s))
       return alert('End your shift first.');
+    if (s.startsWith('tx/') && (screen === 'reviewTop' || screen === 'reviewOut')) {
+      setPath(['wallet', s]);
+      return;
+    }
     setPath((old) =>
       s in tabs || ['login', 'home', 'delivered', 'shift'].includes(s) ? [s] : old.at(-1) === s ? old : [...old, s],
     );
@@ -166,13 +171,18 @@ function Session() {
         const detail = e.response?.data?.error;
         if (e.response && e.response.status < 500) retry.current = null;
         if (e.response?.status === 401 && !path.startsWith('/auth/')) clear();
-        else if (auth) await refetch();
+        else if (auth) {
+          await refetch();
+          if (path.endsWith('/accept') && detail?.code === 'LOW_BALANCE') return go('low');
+          if (path.endsWith('/accept') && ['STALE_VERSION', 'OFFER_CLOSED'].includes(detail?.code))
+            return go('offerClosed');
+        }
         alert(
           !e.response
             ? 'Connection lost. Check the latest status before retrying.'
             : detail?.code === 'VALIDATION'
               ? 'Check the information you entered.'
-              : detail?.code === 'CONFLICT'
+              : detail?.code === 'CONFLICT' && path === '/auth/register'
                 ? 'This account already exists. Sign in or recover your password.'
                 : (detail?.message ?? 'Request failed. Please retry.'),
         );
@@ -295,7 +305,8 @@ function Session() {
       );
     if (access.includes(screen) || !state) return <Access {...props} />;
     if (state.trip && screen !== 'support') return <Trip key={state.trip.stage} {...props} />;
-    if (['work', 'orders', 'search'].includes(screen) || screen.startsWith('offer/')) return <Work {...props} />;
+    if (['work', 'orders', 'search', 'offerClosed'].includes(screen) || screen.startsWith('offer/'))
+      return <Work {...props} />;
     return <Account {...props} />;
   };
   const move = () => {

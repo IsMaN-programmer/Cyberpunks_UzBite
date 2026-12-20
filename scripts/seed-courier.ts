@@ -16,7 +16,7 @@ export async function seed(prefix = 'ub4', withSamples = true) {
   const user = async (name: string, role: 'USER' | 'COURIER' | 'RESTAURANT', label = name) =>
     db.user.upsert({
       where: { id: uid(name) },
-      update: name === 'test' ? { passwordHash } : {},
+      update: {},
       create: {
         id: uid(name),
         role,
@@ -89,14 +89,7 @@ export async function seed(prefix = 'ub4', withSamples = true) {
   for (const name of ['aziz', 'malika', 'free', 'bike', 'pending', 'test']) {
     const { id } = await user(name, 'COURIER', name[0].toUpperCase() + name.slice(1) + ' Karimov');
     const profile = await db.courierProfile.findUnique({ where: { id } });
-    if (profile) {
-      if (name === 'test')
-        await db.courierProfile.update({
-          where: { id },
-          data: { city: 'tashkent', transport: 'BICYCLE', review: 'APPROVED', branchId: null },
-        });
-      continue;
-    }
+    if (profile) continue;
     await db.$transaction(async (tx) => {
       await tx.courierProfile.create({
         data: {
@@ -114,7 +107,12 @@ export async function seed(prefix = 'ub4', withSamples = true) {
       });
     });
   }
-  for (const name of ['buyer', 'guest', 'cash', 'card']) {
+  // Each optional pair has its own buyers. Reusing a number preserves its order and ledger.
+  const extra = process.env.UB_SAMPLE;
+  if (extra) assert(/^[2-9]\d{2}[02468]$/.test(extra), 'Use an even --sample number from 2000 to 9998.');
+  const buyers = ['buyer', 'guest', 'cash', 'card'];
+  if (extra) buyers.push('cash' + extra, 'card' + (Number(extra) + 1));
+  for (const name of buyers) {
     const { id } = await user(name, 'USER', 'Aziza');
     const a = await db.userAddress.upsert({
       where: { id: uid(name + 'home') },
@@ -131,10 +129,11 @@ export async function seed(prefix = 'ub4', withSamples = true) {
         isDefault: true,
       },
     });
-    if (!withSamples || !['cash', 'card'].includes(name)) continue;
-    const online = name === 'card',
-      orderId = uid(online ? '1049' : '1048'),
+    if (!withSamples || !/^(cash|card)/.test(name)) continue;
+    const online = name.startsWith('card'),
+      orderId = uid(name.slice(4) || (online ? '1049' : '1048')),
       fee = online ? 12000 : 15000;
+    if (name.length > 4) console.log('[courier] Sample', orderId, uid(name) + '@example.test');
     await db.order.upsert({
       where: { id: orderId },
       update: {},

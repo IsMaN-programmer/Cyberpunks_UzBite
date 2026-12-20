@@ -20,11 +20,13 @@ import {
   point,
   reveal,
   simulate,
+  quickStart,
   type Tx,
 } from './core.js';
 import { identify, session } from './session.js';
 import { command, stopShift } from './dispatch.js';
 import { snapshot, state, branchFields } from './views.js';
+import { contact, messages } from './contact.js';
 import { transferCommand } from './money.js';
 
 const password = z
@@ -127,6 +129,7 @@ r.get('/state', async (_req, res) => {
   );
   res.json({ data, serverTime: new Date() });
 });
+r.post('/orders/:orderId/message', contact(true));
 r.post('/orders/:id/:op', async (req, res) => {
   const id: string = res.locals.actor.id,
     op = String(req.params.op),
@@ -269,12 +272,33 @@ r.post('/:action', rateLimit('courier-action', 300, 300), async (req, res) => {
         await tx.user.update({ where: { id }, data: { name: input.first + ' ' + input.last } });
         return update({ review: 'SETUP', correction: null });
       }
+      if (action === 'demo-identity') {
+        check(quickStart && p.review === 'SETUP', 'UNAVAILABLE');
+        await tx.deliveryEvent.create({ data: { actor: id, courierId: id, kind: 'DEMO_IDENTITY' } });
+        return { ok: true };
+      }
       if (action === 'submit') {
+        const pending = quickStart && p.review === 'PENDING';
         check(
-          p.review === 'SETUP' && p.city && p.transport && (await tx.courierEvidence.count({ where: { id } })),
+          p.city &&
+            p.transport &&
+            (pending ||
+              (p.review === 'SETUP' &&
+                ((await tx.courierEvidence.count({ where: { id } })) ||
+                  (quickStart &&
+                    (await tx.deliveryEvent.findFirst({ where: { courierId: id, kind: 'DEMO_IDENTITY' } })))))),
           'INCOMPLETE',
         );
-        return update({ review: 'PENDING' });
+        if (quickStart)
+          await tx.deliveryEvent.create({
+            data: {
+              actor: 'local-simulator',
+              courierId: id,
+              branchId: p.branchId,
+              kind: 'DEMO_ACTIVATED',
+            },
+          });
+        return update({ review: quickStart ? 'APPROVED' : 'PENDING' });
       }
       if (action === 'transport') return update({ transport: transport.parse(req.body.transport) });
       if (action === 'city') {
@@ -309,7 +333,11 @@ r.post('/:action', rateLimit('courier-action', 300, 300), async (req, res) => {
   res.json({ data, serverTime: new Date() });
 });
 export const customerDelivery = Router();
-customerDelivery.use(requireAuth);
+customerDelivery.use(requireAuth, (_req, res, next) => {
+  res.set('Cache-Control', 'private, no-store');
+  next();
+});
+customerDelivery.post('/:orderId/message', contact(false));
 customerDelivery.get('/:orderId', async (req, res) => {
   const data = await atomic(async (tx) => {
     const d = await tx.dispatch.findFirst({
@@ -324,6 +352,7 @@ customerDelivery.get('/:orderId', async (req, res) => {
       stage: s.stage,
       assignmentId: s.assignmentId,
       vehicle: s.courier?.transport,
+      messages: await messages(tx, d),
       position: s.position,
       etaSec: s.etaSec,
       issue: s.issue?.status === 'OPEN',

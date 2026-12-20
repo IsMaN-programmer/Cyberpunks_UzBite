@@ -143,10 +143,12 @@ try {
   const courier=process.argv.includes('--courier')||checking;
   const base = { UB_CHECK_RUN: checking ? randomBytes(12).toString('hex') : '', DATABASE_URL: database.href, NODE_ENV: 'development', DEMO_ORDER_FLOW:'false',
     DELIVERY_INTERNAL_KEY:randomBytes(32).toString('hex'), DELIVERY_API:apiOrigin,
+    COURIER_QUICK_START: courier && !process.argv.includes('--manual-review') ? '1' : '0',
     COURIER_V4:courier?'1':'0', COURIER_SIMULATOR:courier?'1':'0' };
   if (courier) {
     console.log('[courier] Preparing approved test courier account...');
-    await run(root, ['--import', 'tsx', 'scripts/seed-courier.ts'], { ...customer, ...base });
+    const sample = checking ? undefined : process.argv.find(arg => arg.startsWith('--sample='))?.slice(9);
+    await run(root, ['--import', 'tsx', 'scripts/seed-courier.ts'], { ...customer, ...base, UB_SAMPLE: sample ?? '' });
     if (!checking) console.log('[courier] Login: ub4-test@example.test / CourierDemo!42');
   }
   const geocoderKey = checking ? '' : process.env.YANDEX_GEOCODER_API_KEY ?? customer.YANDEX_GEOCODER_API_KEY ?? business.YANDEX_GEOCODER_API_KEY ?? '';

@@ -107,7 +107,7 @@ export async function stopShift(tx: Tx, id: string) {
     data: { shiftAt: null, endAt: new Date(), finishShift: false, lat: null, lng: null, observedAt: null },
   });
 }
-export async function visible(tx: Tx, p: CourierProfile, d: Trip) {
+export async function visible(tx: Tx, p: CourierProfile, d: Trip, reportBalance = false) {
   const pub = d.stage === 'SEARCHING';
   return (
     waiting.includes(d.stage) &&
@@ -115,7 +115,7 @@ export async function visible(tx: Tx, p: CourierProfile, d: Trip) {
     (pub
       ? !d.offers.some((x) => x.courierId === p.id && x.round === d.version)
       : d.offers.some((x) => x.courierId === p.id && x.status === 'PENDING')) &&
-    (await eligible(tx, p, d, pub))
+    (await eligible(tx, p, d, pub, reportBalance))
   );
 }
 async function history(tx: Tx, d: Trip, actor: string, kind: string, why?: string) {
@@ -192,7 +192,7 @@ export async function command(
   if (p && ['accept', 'decline'].includes(op)) {
     version.parse(body);
     check(!(await current(tx, p.id)), 'COURIER_BUSY');
-    check(await visible(tx, p, d), 'OFFER_CLOSED', 'Offer closed or no longer eligible.');
+    check(await visible(tx, p, d, op === 'accept'), 'OFFER_CLOSED', 'Offer closed or no longer eligible.');
     if (op === 'decline') {
       await decline(tx, d, p.id);
       return d;

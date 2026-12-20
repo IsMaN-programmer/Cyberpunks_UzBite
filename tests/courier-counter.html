@@ -62,8 +62,15 @@
     </form>
   </section>
   <section id="orders" hidden>
+    <label
+      >Branch orders
+      <select id="pick" aria-label="Branch orders">
+        <option value="">Choose an order</option>
+      </select></label
+    ><br />
     <label>Order ID <input id="order" value="ub4-1048" /></label> <button id="load">Refresh</button>
     <p id="state"></p>
+    <p id="tracking"></p>
     <div id="actions"></div>
     <output></output>
     <p><button id="invite">Create invitation</button></p>
@@ -103,11 +110,44 @@
       };
       $('#actions').append(b, ' ');
     }
+    async function listOrders() {
+      const { orders } = await request('/branches/ub4-osh');
+      const select = $('#pick');
+      select.replaceChildren(new Option('Choose an order', ''));
+      for (const o of orders)
+        select.add(
+          new Option(
+            o.id.slice(-4).toUpperCase() + ' · ' + o.status + ' · ' + o.total.toLocaleString('en-US') + ' UZS',
+            o.id,
+          ),
+        );
+      select.value = $('#order').value.trim();
+    }
+    $('#pick').onchange = () => {
+      if (!$('#pick').value) return;
+      $('#order').value = $('#pick').value;
+      $('#load').click();
+    };
+    $('#order').oninput = () => {
+      $('#actions').replaceChildren();
+      for (const id of ['output', '#tracking', '#state']) $(id).textContent = '';
+      lastKey = null;
+    };
     async function refresh() {
       const path = base + '/orders/' + encodeURIComponent($('#order').value.trim());
       const d = await request(path),
         expectedVersion = d.version,
         assignmentId = d.assignmentId;
+      if (d.orderId !== $('#order').value.trim()) return;
+      $('#tracking').textContent = d.position
+        ? [
+            d.courier?.transport,
+            d.position.stale ? 'GPS stale' : 'Updated ' + new Date(d.position.observedAt).toLocaleTimeString(),
+            d.etaSec != null ? 'ETA ≈ ' + Math.ceil(d.etaSec / 60) + ' min' : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : '';
       const key = path + d.version;
       if (key === lastKey) return;
       lastKey = key;
@@ -161,13 +201,15 @@
         $('#login').hidden = true;
         $('#orders').hidden = false;
         setInterval(() => refresh().catch(show), 5000);
+        await listOrders();
         await refresh();
       } catch (e) {
         show(e);
       }
     };
     $('#load').onclick = () => {
-      lastKey = null;
+      $('#order').oninput();
+      listOrders().catch(show);
       refresh().catch(show);
     };
     $('#invite').onclick = () =>

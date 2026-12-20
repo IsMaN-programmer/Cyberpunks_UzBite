@@ -21,6 +21,7 @@ import {
   number,
   orange,
   stamp,
+  day,
 } from './ui/kit';
 import { Icon } from './ui/Icon';
 import { cityName } from './access';
@@ -298,15 +299,23 @@ function Offer({ j, go, run, state, back }: { j: Job; go: Props['go']; run: Run;
 export function Work(props: Props) {
   const { state, screen, go, run, back } = props;
   const { profile: p, offers, branch } = state;
+  const today = state.history.filter((h) => h.kind === 'DELIVERED' && day(h.createdAt) === day(Date.now()));
   const transport = (
     <Row icon="bicycle" value={label(p.transport)} on={() => go('transport')}>
       Transport
     </Row>
   );
   const balance = (
-    <Row icon="wallet" value={money(p.available)} on={() => go('wallet')}>
-      Working balance
-    </Row>
+    <>
+      <Row icon="wallet" value={money(p.available)} on={() => go('wallet')}>
+        Working balance
+      </Row>
+      {p.available === 0 && (
+        <Button plain on={() => go('low')}>
+          Prepaid only · How cash orders work
+        </Button>
+      )}
+    </>
   );
   const start = <Button on={() => run('start')}>Start shift</Button>;
   const stop = () => run('/stop', {}, 'home');
@@ -323,7 +332,7 @@ export function Work(props: Props) {
         {start}
       </MapSheet>
     );
-  if (screen.startsWith('offer/') || (screen === 'work' && p.shiftAt && offers.length)) {
+  if (screen === 'offerClosed' || screen.startsWith('offer/') || (screen === 'work' && p.shiftAt && offers.length)) {
     const j = screen === 'work' ? offers[0] : offers.find((o) => o.orderId === screen.slice(6));
     return j ? (
       <Offer key={j.orderId} state={state} j={j} run={run} go={go} back={() => go(branch ? 'orders' : 'search')} />
@@ -341,7 +350,11 @@ export function Work(props: Props) {
         <T title>Finding orders</T>
         {area}
         <Pair value={label(p.transport)}>Transport</Pair>
-        {offers.length ? (
+        {!state.locationFresh ? (
+          <Button secondary on={() => run('position')}>
+            Refresh location
+          </Button>
+        ) : offers.length ? (
           <Button on={() => go('work')}>View offer</Button>
         ) : (
           <>
@@ -425,6 +438,10 @@ export function Work(props: Props) {
                 {balance}
               </View>
             </>
+          ) : !state.locationFresh ? (
+            <Button secondary on={() => run('position')}>
+              Refresh location
+            </Button>
           ) : rows.length ? (
             <View>{rows}</View>
           ) : (
@@ -441,6 +458,9 @@ export function Work(props: Props) {
         </>
       ) : (
         <>
+          <T title>Today</T>
+          <Pair value={today.length}>Deliveries</Pair>
+          <Pair value={money(today.reduce((sum, h) => sum + h.detail.earnedUzs, 0))}>Earnings</Pair>
           <T title>Recent deliveries</T>
           {!state.history.some((h) => h.orderId) && (
             <>
@@ -472,7 +492,7 @@ export function Trip({ state, screen, run, go }: Props) {
     returning = j.stage === 'RETURNING';
   const cash = j.method === 'CASH',
     dest = j.destination,
-    near = j.remainingM <= 150 && state.locationFresh;
+    near = j.remainingM != null && j.remainingM <= 150 && state.locationFresh;
   const summary = () => go('summary'),
     resume = () => go('home'),
     help = () => go('issue');
@@ -490,6 +510,73 @@ export function Trip({ state, screen, run, go }: Props) {
       ? money(j.total) + ' cash received'
       : 'Collect ' + money(j.total) + ' from customer'
     : 'Paid online · 0 UZS due';
+  const templates: Record<string, string> = {
+    ON_WAY: 'I’m on my way.',
+    FIND_ENTRANCE: 'Please meet me at the entrance.',
+    MEET_OUTSIDE: 'Can you come outside?',
+    WAITING: 'I’m waiting for you.',
+    COMING_DOWN: 'I’m coming down.',
+    AT_GATE: 'I’m at the gate.',
+  };
+  const latest = j.messages?.at(-1);
+  const [dialError, setDialError] = useState(false);
+  const phone = (dest ? dest.phone : j.restaurant.phone)?.replace(/[\s()-]/g, '');
+  const call =
+    phone && /^\+?\d{7,15}$/.test(phone) ? (
+      <>
+        <Row
+          icon="phone"
+          on={() => {
+            setDialError(false);
+            void Linking.openURL('tel:' + phone).catch(() => setDialError(true));
+          }}
+        >
+          {dest ? 'Call customer' : 'Call restaurant'}
+        </Row>
+        {dialError && (
+          <T small dim>
+            Couldn’t open a dialer. Dial {phone} on your phone.
+          </T>
+        )}
+      </>
+    ) : null;
+  const contact = (
+    <View>
+      {call}
+      {dest && (
+        <Row icon="telegram" on={() => go('messages')}>
+          {latest?.kind === 'FROM_CUSTOMER' ? 'Customer · ' + templates[latest.reason] : 'Message customer'}
+        </Row>
+      )}
+    </View>
+  );
+  if (screen === 'messages' && dest)
+    return (
+      <Page title="Customer messages" back={resume}>
+        {heading}
+        <T dim>Quick replies don’t share your number. Direct calls use your phone’s caller ID.</T>
+        {call}
+        {j.messages?.map((m) => (
+          <View key={m.id}>
+            <T small dim>
+              {m.kind === 'FROM_CUSTOMER' ? name : 'You'} · {stamp(m.createdAt)}
+            </T>
+            <T>{templates[m.reason]}</T>
+          </View>
+        ))}
+        <T bold>Send a quick message</T>
+        {['ON_WAY', 'FIND_ENTRANCE', 'MEET_OUTSIDE'].map((message) => (
+          <Button
+            key={message}
+            secondary
+            on={() => run('/orders/' + j.orderId + '/message', { assignmentId: j.assignmentId, message })}
+          >
+            {templates[message]}
+          </Button>
+        ))}
+        <Button on={resume}>Back to delivery</Button>
+      </Page>
+    );
   if (screen === 'summary')
     return (
       <Page title="Active order" back={resume} footer={<Button on={resume}>Resume route</Button>}>
@@ -500,11 +587,7 @@ export function Trip({ state, screen, run, go }: Props) {
         <T>{j.restaurant.name}</T>
         <T>{payment}</T>
         <Pair value={money(j.hold === 'HELD' ? j.food : 0)}>On hold</Pair>
-        {j.restaurant.phone && pickup && (
-          <Row icon="phone" on={() => Linking.openURL('tel:' + j.restaurant.phone)}>
-            Call branch · unmasked
-          </Row>
-        )}
+        {contact}
         <Row icon="help" on={help}>
           Help
         </Row>
@@ -586,6 +669,7 @@ export function Trip({ state, screen, run, go }: Props) {
         <T dim>{stamp(j.issue!.updatedAt)}</T>
         <T>{payment}</T>
         <T>Keep the package until the branch confirms the next step.</T>
+        {contact}
         {pickup && (
           <Button secondary on={() => go('release')}>
             Release delivery
@@ -618,6 +702,7 @@ export function Trip({ state, screen, run, go }: Props) {
         <Pair value={money(j.fee)}>Delivery</Pair>
         <View style={S.rule} />
         <T dim>Count the full amount before confirming.</T>
+        {contact}
       </Page>
     );
   if (j.stage === 'AT_RESTAURANT' || j.stage === 'AT_CUSTOMER')
@@ -644,6 +729,7 @@ export function Trip({ state, screen, run, go }: Props) {
       >
         {heading}
         <T>{pickup ? 'Check the package number.' : payment}</T>
+        {contact}
         <T dim>
           {pickup ? 'Ask staff for the 4-digit pickup code.' : 'Ask the customer for the 4-digit code in their app.'}
         </T>
@@ -696,6 +782,7 @@ export function Trip({ state, screen, run, go }: Props) {
               .join(' · ')
           : j.restaurant.address}
       </T>
+      {contact}
       {dest?.comment && (
         <T dim small>
           {dest.comment}
@@ -721,6 +808,11 @@ export function Trip({ state, screen, run, go }: Props) {
       </View>
       <View style={S.rule} />
       <T bold>{returning ? 'Confirm the return with staff' : pickup ? 'Pick up at the counter' : payment}</T>
+      {!state.locationFresh && (
+        <Button secondary on={() => run('position')}>
+          Refresh location
+        </Button>
+      )}
       {!near && (
         <T small dim>
           Available when you’re near the address
@@ -730,8 +822,14 @@ export function Trip({ state, screen, run, go }: Props) {
         <Button flex={1} secondary on={help}>
           Help
         </Button>
-        <Button flex={2} disabled={!near} on={() => submit('arrive')}>
-          {returning ? 'At return counter' : pickup ? 'I’m at the restaurant' : 'I’ve arrived'}
+        <Button flex={2} disabled={!near || j.returnPresent} on={() => submit('arrive')}>
+          {j.returnPresent
+            ? 'Waiting for staff'
+            : returning
+              ? 'At return counter'
+              : pickup
+                ? 'I’m at the restaurant'
+                : 'I’ve arrived'}
         </Button>
       </View>
     </MapSheet>

@@ -54,19 +54,22 @@ export type Case = {
   orderId: string;
 };
 export type Job = {
+  messages?: { id: string; kind: string; reason: string; createdAt: string }[];
+  returnPresent?: boolean;
   orderId: string;
   assignmentId: string | null;
   stage: string;
   version: number;
   audience: string;
   expiresAt: string | null;
-  restaurant: Branch & { logo: string; address: string; phone?: string };
+  restaurant: Branch & { logo: string; address: string; phone: string | null };
   area: string;
   destination: null | {
     latitude: number;
     longitude: number;
     addressText: string;
     name: string;
+    phone: string;
     apartment: string;
     floor: string;
     entrance: string;
@@ -132,6 +135,8 @@ export type State = {
   user: { name: string; phone: string; email: string };
   branch: Branch | null;
   evidence: boolean;
+  quickStart: boolean;
+  demoIdentity: boolean;
   radius: number;
   simulate: boolean;
   locationFresh: boolean;

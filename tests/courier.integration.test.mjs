@@ -185,12 +185,31 @@ for (const audience of ['DIRECT', 'TEAM', 'PUBLIC'])
       assert.equal(accepted.assignmentId, state.trip.assignmentId);
       assert.equal((await customer('/delivery/' + offer.orderId)).version, state.trip.version);
       assert(!JSON.stringify(accepted).includes('available'));
+      assert.equal(state.trip.destination, null);
+      const message = { assignmentId: accepted.assignmentId, message: 'ON_WAY' };
+      await agent(path + '/message', message, 409);
       await go('arrive');
+      assert.equal((await trip()).destination, null);
       const pickup = await pos(dispatch + '/pickup-code', action('code', await trip()));
       await go('pickup', { code: pickup.code === '0000' ? '0001' : '0000' }, 409);
       await go('pickup', { code: pickup.code });
-      assert.equal((await trip()).stage, 'TO_CUSTOMER');
+      const collected = await trip();
+      assert.equal(collected.stage, 'TO_CUSTOMER');
+      assert.equal(collected.destination.phone, '+998900000000');
       await go('release', { reason: 'TRANSPORT' }, 409);
+      const msgKey = randomUUID();
+      await agent(path + '/message', message, 200, msgKey);
+      await agent(path + '/message', message, 200, msgKey);
+      await (agent === a ? b : a)(path + '/message', message, 409);
+      const buyerPath = '/delivery/' + offer.orderId;
+      const inbox = (await customer(buyerPath)).messages;
+      assert.deepEqual(
+        inbox.map((m) => m.reason),
+        ['ON_WAY'],
+      );
+      await customer(buyerPath + '/message', message, 400);
+      await customer(buyerPath + '/message', { ...message, message: 'WAITING' });
+      assert.equal((await trip()).messages.at(-1).reason, 'WAITING');
       await agent('/position', fix(online ? 41.2867 : 41.2767));
       await go('arrive');
       if (!online) {
@@ -217,6 +236,8 @@ for (const audience of ['DIRECT', 'TEAM', 'PUBLIC'])
       assert.equal(state.profile.available, online ? 200000 : 100000);
       const done = await pos(dispatch);
       assert.equal(done.stage, 'DELIVERED');
+      await agent(path + '/message', message, 409, msgKey);
+      assert.deepEqual((await customer(buyerPath)).messages, []);
       assert.equal(done.position, null);
       assert.equal((await customer(path)).status, 'DELIVERED');
       if (online) {
@@ -350,6 +371,7 @@ test('Pickup vs release and case resolution with custody protected', async () =>
     );
   await resolve('MANUAL_HANDOFF', 409);
   await resolve('AUTHORIZE_RETURN');
+  assert.equal((await a('/state')).trip.destination, null);
   await resolve('CONFIRM_RETURN', 409);
   await a(path + '/arrive', await stage());
   await resolve('CONFIRM_RETURN');
@@ -357,7 +379,7 @@ test('Pickup vs release and case resolution with custody protected', async () =>
   assert.equal((await a('/state')).profile.available, 200000);
 });
 
-test('Private onboarding, pending review and expired invitation rejection', async () => {
+test('Private onboarding, local activation and expired invitation rejection', async () => {
   const { pos, ext } = await setup('TEAM', false);
   const a = client(api, '/courier'),
     email = randomUUID() + '@example.test';
@@ -373,10 +395,12 @@ test('Private onboarding, pending review and expired invitation rejection', asyn
   await a('/transport', { transport: 'WALK' });
   await a('/submit', {});
   const state = await a('/state');
-  assert.equal(state.profile.review, 'PENDING');
+  assert.equal(state.profile.review, 'APPROVED');
   assert(!JSON.stringify(state).includes('QA1234567'));
   assert(!JSON.stringify(state).includes(photo));
-  await a('/start', fix(), 409);
+  assert.equal(state.profile.shiftAt, null);
+  await a('/start', fix());
+  await a('/stop', {});
 });
 
 test('Code lockout, expiration and audited recipient confirmation for a disputed handoff', async () => {
@@ -437,4 +461,35 @@ test('Single courier competing for two orders, then withdrawal versus hold', asy
   const after = await a('/state');
   assert.equal(after.profile.available, after.trip ? 100000 : 50000);
   assert.equal(after.profile.held, after.trip ? 100000 : 0);
+});
+
+test('Local demo skips documents, survives reload and cannot reactivate suspended accounts', async () => {
+  const a = client(api, '/courier'),
+    credentials = { email: randomUUID() + '@example.test', password };
+  await a('/auth/register', { ...credentials, phone: '+998900000000' });
+  await a('/demo-identity', {});
+  await a('/submit', {}, 409);
+  const b = client(api, '/courier');
+  await b('/auth/login', credentials);
+  const state = await b('/state');
+  assert(state.quickStart && state.demoIdentity && !state.evidence);
+  await b('/city', { city: 'tashkent' });
+  await b('/transport', { transport: 'BICYCLE' });
+  const key = randomUUID();
+  await b('/submit', {}, 200, key);
+  await b('/submit', {}, 200, key);
+  const id = state.profile.id;
+  assert.equal(await db.deliveryEvent.count({ where: { courierId: id, kind: 'DEMO_ACTIVATED' } }), 1);
+  await b('/start', fix());
+  await b('/stop', {});
+  await db.courierProfile.update({ where: { id }, data: { review: 'SUSPENDED' } });
+  await b('/submit', {}, 409);
+  await b('/demo-identity', {}, 409);
+  await b('/start', fix(), 409);
+  const pending = client(api, '/courier');
+  await pending('/auth/login', { email: 'ub4-pending@example.test', password });
+  await db.courierProfile.update({ where: { id: 'ub4-pending' }, data: { review: 'PENDING' } });
+  await pending('/start', fix(), 409);
+  await pending('/submit', {});
+  assert.equal((await pending('/state')).profile.review, 'APPROVED');
 });

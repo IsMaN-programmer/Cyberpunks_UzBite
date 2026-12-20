@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import { money, useCopy } from './AccountPrimitives';
 import { yandexPin } from '../lib/yandex-pin';
 type Snapshot = {
+  messages: { id: string; kind: string; reason: string }[];
   confirmationCase: string | null;
   version: number;
   stage: string;
@@ -26,7 +27,11 @@ export function DeliveryStatus({ id }: { id: string }) {
     [error, fail] = useState(''),
     [busy, lock] = useState(false);
   const path = '/delivery/' + encodeURIComponent(id);
-  const { data: s, isError } = useQuery({
+  const {
+    data: s,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['orders', 'delivery', id, user?.id],
     queryFn: async ({ signal }) => (await api.get<{ data: Snapshot }>(path, { signal })).data.data,
     refetchInterval: 10000,
@@ -53,6 +58,8 @@ export function DeliveryStatus({ id }: { id: string }) {
     TO_CUSTOMER: c('Курьер в пути', 'Kuryer yo‘lda', 'On the way'),
     AT_CUSTOMER: c('Курьер прибыл', 'Kuryer yetib keldi', 'Courier has arrived'),
     RETURNING: c('Возврат в ресторан', 'Restoranga qaytarilmoqda', 'Returning to restaurant'),
+    CANCELLED: c('Отменён', 'Bekor qilindi', 'Cancelled'),
+    RETURNED: c('Возвращён', 'Qaytarildi', 'Returned'),
     DELIVERED: c('Доставлено', 'Yetkazildi', 'Delivered'),
   };
   const vehicle: Record<string, string> = {
@@ -60,6 +67,14 @@ export function DeliveryStatus({ id }: { id: string }) {
     BICYCLE: c('Велосипед', 'Velosiped', 'Bicycle'),
     CAR: c('Машина', 'Avtomobil', 'Car'),
     SCOOTER: c('Скутер', 'Skuter', 'Scooter'),
+  };
+  const phrases: Record<string, string> = {
+    ON_WAY: c('Я в пути', 'Yo‘ldaman', 'I’m on my way.'),
+    FIND_ENTRANCE: c('Встретьте меня у входа', 'Kirishda kutib oling', 'Please meet me at the entrance.'),
+    MEET_OUTSIDE: c('Можете выйти?', 'Tashqariga chiqa olasizmi?', 'Can you come outside?'),
+    WAITING: c('Я вас жду', 'Sizni kutyapman', 'I’m waiting for you.'),
+    COMING_DOWN: c('Спускаюсь', 'Tushyapman', 'I’m coming down.'),
+    AT_GATE: c('Я у ворот', 'Darvoza oldidaman', 'I’m at the gate.'),
   };
   const p = s.position;
   return (
@@ -128,6 +143,47 @@ export function DeliveryStatus({ id }: { id: string }) {
             {c('Показать код курьеру', 'Kodni ko‘rsatish', 'Show handoff code')}
           </button>
         ))}
+      {['TO_CUSTOMER', 'AT_CUSTOMER'].includes(s.stage) && (
+        <div className="space-y-2">
+          {s.messages.slice(-3).map((m) => (
+            <p key={m.id}>
+              <b>{m.kind === 'FROM_CUSTOMER' ? c('Вы', 'Siz', 'You') : c('Курьер', 'Kuryer', 'Courier')}</b> ·{' '}
+              {phrases[m.reason]}
+            </p>
+          ))}
+          <details>
+            <summary className="cursor-pointer font-bold text-brand">
+              {c('Написать курьеру', 'Kuryerga yozish', 'Message courier')}
+            </summary>
+            {['WAITING', 'COMING_DOWN', 'AT_GATE'].map((message) => (
+              <button
+                key={message}
+                type="button"
+                className="mr-2 mt-2 rounded-lg border px-3 py-2"
+                disabled={busy}
+                onClick={async () => {
+                  lock(true);
+                  fail('');
+                  try {
+                    await api.post(
+                      path + '/message',
+                      { assignmentId: s.assignmentId, message },
+                      { headers: { 'Idempotency-Key': crypto.randomUUID() } },
+                    );
+                    await refetch();
+                  } catch (e) {
+                    fail(friendlyError(e));
+                  } finally {
+                    lock(false);
+                  }
+                }}
+              >
+                {phrases[message]}
+              </button>
+            ))}
+          </details>
+        </div>
+      )}
       {s.confirmationCase && (
         <button
           className="font-bold text-brand"

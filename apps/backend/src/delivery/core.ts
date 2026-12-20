@@ -10,6 +10,12 @@ export const simulate =
   env.NODE_ENV !== 'production' &&
   process.env.COURIER_SIMULATOR === '1' &&
   ['localhost', '127.0.0.1'].includes(new URL(env.DATABASE_URL).hostname);
+// Only the two dedicated loopback databases can use interactive demo onboarding.
+export const quickStart =
+  simulate &&
+  env.NODE_ENV === 'development' &&
+  process.env.COURIER_QUICK_START === '1' &&
+  ['/uzbite_courier_v4', '/uzbite_fullstack_check'].includes(new URL(env.DATABASE_URL).pathname);
 export const enabled = () => process.env.COURIER_V4 === '1';
 export const active = ['TO_RESTAURANT', 'AT_RESTAURANT', 'TO_CUSTOMER', 'AT_CUSTOMER', 'RETURNING'];
 export const beforePickup = ['TO_RESTAURANT', 'AT_RESTAURANT'];
@@ -98,7 +104,7 @@ export function ready(d: Trip) {
       : d.order.payment?.status === 'PAID')
   );
 }
-export async function eligible(tx: Tx, p: CourierProfile, d: Trip, publicJob: boolean) {
+export async function eligible(tx: Tx, p: CourierProfile, d: Trip, publicJob: boolean, reportBalance = false) {
   if (
     !ready(d) ||
     !p.shiftAt ||
@@ -108,9 +114,12 @@ export async function eligible(tx: Tx, p: CourierProfile, d: Trip, publicJob: bo
     (publicJob ? p.branchId !== null : p.branchId !== d.branchId)
   )
     return false;
-  if (d.order.payment?.method === 'CASH' && p.available < Number(d.order.subtotal)) return false;
   if (meters(p.lat!, p.lng!, d.order.restaurant) > radius || (await current(tx, p.id))) return false;
-  return !publicJob || p.city === (await tx.deliveryTariff.findUnique({ where: { branchId: d.branchId } }))?.city;
+  if (publicJob && p.city !== (await tx.deliveryTariff.findUnique({ where: { branchId: d.branchId } }))?.city)
+    return false;
+  const funded = d.order.payment?.method !== 'CASH' || p.available >= Number(d.order.subtotal);
+  if (reportBalance) check(funded, 'LOW_BALANCE');
+  return funded;
 }
 export async function event(
   tx: Tx,

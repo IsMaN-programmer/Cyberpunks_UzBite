@@ -13,10 +13,12 @@ import {
   radius,
   ready,
   simulate,
+  quickStart,
   waiting,
   type Trip,
   type Tx,
 } from './core.js';
+import { messages } from './contact.js';
 import { expire, open, visible } from './dispatch.js';
 export const branchFields = {
   name: true,
@@ -154,7 +156,7 @@ export async function snapshot(tx: Tx, d: Trip, manager: boolean) {
 function job(d: Trip, p: CourierProfile) {
   const r = d.order.restaurant;
   const assigned = d.courierId === p.id,
-    send = assigned && !beforePickup.includes(d.stage) && d.stage !== 'RETURNING';
+    send = assigned && ['TO_CUSTOMER', 'AT_CUSTOMER'].includes(d.stage);
   const dest = address(d);
   const approachM = p.lat != null && p.lng != null ? meters(p.lat, p.lng, r) : null;
   const distance = send && p.lat !== null && p.lng !== null ? meters(p.lat, p.lng, dest) : approachM;
@@ -176,7 +178,7 @@ function job(d: Trip, p: CourierProfile) {
     },
     area: r.id.endsWith('-osh') && simulate ? 'Mirobod' : 'Drop-off area',
     approx: { latitude: Math.round(dest.latitude * 100) / 100, longitude: Math.round(dest.longitude * 100) / 100 },
-    destination: send ? { ...dest, name: d.order.recipientName.split(' ')[0] } : null,
+    destination: send ? { ...dest, name: d.order.recipientName.split(' ')[0], phone: d.order.recipientPhone } : null,
     approachM,
     routeM: d.routeM,
     approachSec: approachM == null ? null : eta(approachM, p.transport),
@@ -228,10 +230,25 @@ export async function state(tx: Tx, p: CourierProfile) {
     user,
     branch,
     evidence: Boolean(evidence),
+    quickStart,
+    demoIdentity:
+      quickStart &&
+      p.review === 'SETUP' &&
+      !!(await tx.deliveryEvent.findFirst({ where: { courierId: id, kind: 'DEMO_IDENTITY' } })),
     radius,
     simulate,
     locationFresh: fresh(p),
-    trip: trip ? job(trip, p) : null,
+    trip: trip
+      ? {
+          ...job(trip, p),
+          messages: await messages(tx, trip),
+          returnPresent:
+            trip.stage === 'RETURNING' &&
+            !!(await tx.deliveryEvent.findFirst({
+              where: { assignmentId: trip.assignmentId, kind: 'RETURN_PRESENT' },
+            })),
+        }
+      : null,
     offers,
     ledger,
     history,

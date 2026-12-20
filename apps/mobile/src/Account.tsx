@@ -364,7 +364,7 @@ export function Account({ state, screen, back, run, go }: Props) {
           <Row icon="bicycle" value={label(p.transport)} on={() => go('transport')}>
             Transport
           </Row>
-          <Row icon="shield" value="Verified">
+          <Row icon="shield" value={state.quickStart ? 'Demo' : 'Verified'}>
             Identity
           </Row>
           <Row icon="help" on={() => go('support')}>
@@ -469,8 +469,8 @@ export function Account({ state, screen, back, run, go }: Props) {
   return (
     <Page title="Help and privacy" back={back}>
       <T dim>
-        Your identity documents are private. Location is shared during active deliveries. Protected calling is
-        unavailable.
+        Your identity documents are private. Location is shared during active deliveries. Direct calls open your phone’s
+        dialer and may show your number to the recipient.
       </T>
       <Field title="Request support" multiline value={text} onChangeText={X} />
       <Button

@@ -173,7 +173,16 @@ export function Access({
           </Button>
         }
       >
-        <T dim>Only authorized reviewers can see your ID and face photo. Use synthetic details for testing.</T>
+        {state.quickStart ? (
+          <>
+            <T dim>Use a test identity to try deliveries without uploading personal documents.</T>
+            <Button secondary on={() => run('/demo-identity', {}, p?.city ? 'permissions' : 'mode')}>
+              Use test identity
+            </Button>
+          </>
+        ) : (
+          <T dim>Only authorized reviewers can see your ID and face photo.</T>
+        )}
         <Field title="First name" value={first} onChangeText={F} />
         <Field title="Last name" value={last} onChangeText={L} />
         <Field
@@ -264,7 +273,7 @@ export function Access({
           <Row
             key={c.code}
             value={c.code === p?.city ? 'Selected' : ''}
-            on={() => run('/city', { city: c.code }, setup ? 'transport' : 'home')}
+            on={() => run('/city', { city: c.code }, setup ? 'transport' : undefined, setup ? undefined : back)}
           >
             {c.name.en}
           </Row>
@@ -281,7 +290,7 @@ export function Access({
             key={t}
             icon={t === 'BICYCLE' ? 'bicycle' : t === 'WALK' ? 'user' : 'delivery'}
             value={t === p?.transport ? 'Selected' : ''}
-            on={() => run('/transport', { transport: t }, setup ? 'permissions' : 'home')}
+            on={() => run('/transport', { transport: t }, setup ? 'permissions' : undefined, setup ? undefined : back)}
           >
             {label(t)}
           </Row>
@@ -290,7 +299,15 @@ export function Access({
     );
   if (screen === 'permissions')
     return (
-      <Page title="Permissions" footer={<Button on={() => run('/submit', {}, 'home')}>Submit for review</Button>}>
+      <Page
+        title="Permissions"
+        footer={
+          <Button on={() => run('/submit', {}, 'home')}>
+            {state.quickStart ? 'Finish setup' : 'Submit for review'}
+          </Button>
+        }
+      >
+        {state.quickStart && <T bold>Local demo · Start a shift immediately after setup.</T>}
         <T>Location is needed for matching and sharing your active route. You can grant it before your first shift.</T>
         <Button
           secondary
@@ -315,9 +332,13 @@ export function Access({
       title="Application status"
       footer={
         <>
-          <Button on={() => (p?.review === 'REJECTED' ? go('identity') : run('refresh'))}>
-            {p?.review === 'REJECTED' ? 'Correct information' : 'Check status'}
-          </Button>
+          {state.quickStart && p?.review === 'PENDING' ? (
+            <Button on={() => run('/submit', {}, 'home')}>Continue in demo</Button>
+          ) : (
+            <Button on={() => (p?.review === 'REJECTED' ? go('identity') : run('refresh'))}>
+              {p?.review === 'REJECTED' ? 'Correct information' : 'Check status'}
+            </Button>
+          )}
           <Button secondary on={() => run('/logout', {}, 'login')}>
             Sign out
           </Button>
@@ -331,7 +352,12 @@ export function Access({
       <T center dim>
         {state.branch?.name ?? 'Independent mode'} · {cityName(p!.city)}
       </T>
-      <T>{p?.correction || 'You can start a shift once your application is approved.'}</T>
+      <T>
+        {p?.correction ||
+          (state.quickStart && p?.review === 'PENDING'
+            ? 'Continue with a local test account while review is pending.'
+            : 'You can start a shift once your application is approved.')}
+      </T>
       <Button plain on={() => go('support')}>
         Contact support
       </Button>
